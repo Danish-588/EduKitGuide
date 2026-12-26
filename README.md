@@ -1,39 +1,37 @@
 # STM32 Peripheral Explorer — Lab Manual (Condensed Draft)
 
-A hands-on, peripheral-first lab manual built for an undergraduate **STM32 Lab Trainer** (targeting **STM32F446RE / Nucleo-F446RE** with **STM32CubeIDE & HAL**).
+A structured, hands-on lab manual draft focused purely on **STM32 peripherals** (targeting **STM32F446** + **STM32CubeIDE / HAL**).
 
-Each lab bundles 2–3 real devices around a single STM32 peripheral block so students spend lab time exploring how hardware behaves rather than wiring breadboards or reading boilerplate.
+Each module is organized into **short, numbered experiments** that start from the simplest possible hardware interaction (e.g., turn 1 LED on) and step up cleanly to real peripheral mastery. Additional kits/modules (e.g., RTOS, DMA, Motor Control) can be added as separate tracks using the same format.
 
-> **Status:** Condensed working draft (`v0.1`). Pin labels use logical names (`LED0`, `BTN1`, `PROX_IN`, etc.) until the carrier PCB rev pinout is frozen. Additional kit tracks (e.g., RTOS, DMA/DSP, Motor Control) can live alongside this core peripheral track.
-
----
-
-## Syllabus Overview
-
-| Lab | Peripheral | Bundled Hardware | Focus |
-| :-: | :--- | :--- | :--- |
-| **00** | [Getting Started](labs/00-getting-started.md) | Nucleo-F446RE + ST-Link | STM32CubeIDE project flow, flashing, Live Expressions & serial terminal |
-| **01** | [GPIO](labs/01-gpio.md) | LEDs, Push Button, Proximity Sensor | Outputs, digital inputs, observing & fixing switch bounce, Polling vs. EXTI |
-| **02** | [Timers & PWM](labs/02-timers-pwm.md) | LED, DC Motor, SG90 Servo | `PSC`/`ARR`/`CCR` math, LED dimming, DC motor speed, 50 Hz servo angles |
-| **03** | [ADC](labs/03-adc.md) | Analog Sensor(s) (Pot / LDR / LM35) | 12-bit sampling, voltage & unit scaling, sensor-to-PWM/threshold loops |
-| **04** | [UART](labs/04-uart.md) | PC Terminal (VCP) + UART IMU / Peer Board | Baud/framing, `printf` console, `ReceiveToIdle_IT`, parsing live sensor packets |
-| **05** | [I²C & SPI *(Optional)*](labs/05-i2c-spi.md) | I²C Sensor (IMU/Temp) + SPI Memory (EEPROM/Flash) | Side-by-side synchronous buses: bus scanning & addressing vs. full-duplex `CS` |
-| **06** | [CAN Bus](labs/06-can.md) | Bench-to-Bench Transceiver Link (`500 kbps`) | `bxCAN` bit timing, loopback self-test, multi-board control & ID filters |
-| **07** | [Display & Integration *(Optional)*](labs/07-lcd-integration.md) | 16×2 LCD (4-bit) or I²C OLED | Using a clean display driver to build a multi-peripheral live dashboard |
+> **Status:** Condensed working draft (`v0.2`). Logical pin labels (`LED0`–`LED7`, `SW1`, `PROX_IN`, etc.) are used until the kit schematic pinout is frozen.
 
 ---
 
-## How Every Lab Works
+## Structured Experiment Index
 
-Each module follows a compact, repeatable lab rhythm:
+| Module | Peripheral | Experiments Included |
+| :-: | :--- | :--- |
+| **00** | [Getting Started](labs/00-getting-started.md) | STM32CubeIDE setup, `.ioc` code gen, ST-Link flashing, Live Expressions & CoolTerm/PuTTY serial terminal |
+| **01** | [GPIO](labs/01-gpio.md) | **1.1** LED ON & Blink · **1.2** 8-LED Patterns · **1.3** Switch Hold → LED ON · **1.4** Switch Toggle + Debouncing (Polling → EXTI) · **1.5** Proximity Sensor Input & Object Counter |
+| **02** | [Timers & PWM](labs/02-timers-pwm.md) | **2.1** Hardware Timer Blink (No `HAL_Delay`) · **2.2** LED Brightness Control (PWM) · **2.3** DC Motor Speed & Direction (PWM + H-Bridge) · **2.4** Servo Angle Control (50 Hz PWM) |
+| **03** | [ADC](labs/03-adc.md) | **3.1** Potentiometer Read & Voltage Scaling · **3.2** Analog Sensor Threshold & Hysteresis (LDR / LM35) · **3.3** Analog-to-PWM Control · **3.4** Multi-Channel ADC Read |
+| **04** | [UART](labs/04-uart.md) | **4.1** PC Send & Receive via FTDI · **4.2** Interrupt Command Control (`ReceiveToIdle_IT`) · **4.3** UART IMU / Board-to-Board Link · **4.4** *(Bonus)* UART RX with DMA |
+| **05** | [I²C & SPI *(Optional)*](labs/05-i2c-spi.md) | **5.1** I²C Bus Scanner · **5.2** Read an I²C Sensor (Temp / IMU) · **5.3** SPI Chip ID Read · **5.4** SPI Non-Volatile Memory Write, Reset & Verify |
+| **06** | [CAN Bus](labs/06-can.md) | **6.1** Single-Board CAN Loopback Test · **6.2** Bench-to-Bench Switch/LED Control · **6.3** Bench-to-Bench Sensor-to-Actuator · **6.4** Multi-Node CAN with Hardware ID Filters |
+| **07** | [LCD / Display *(Optional)*](labs/07-lcd-integration.md) | **7.1** Static Text & Live Counter · **7.2** Live Sensor Readout · **7.3** Multi-Peripheral Mini-Dashboard |
 
-1. **STM32CubeIDE Setup** — Exact `.ioc` peripheral parameters (no guessing).
-2. **Minimal Reference Code** — Short, clean HAL code to get hardware responding in minutes.
-3. **See It → Try It → Change It**
-   - **See It:** Flash and observe the hardware working immediately.
-   - **Try It:** Inspect variables, waveforms, or bus output in the debugger/terminal.
-   - **Change It:** 2–3 targeted modifications that combine peripherals or push edge cases.
-4. **Pitfalls & Viva Checks** — The exact STM32 gotchas students hit + 3–4 quick conceptual questions.
+---
+
+## Format of Each Experiment
+
+Every experiment follows the same condensed structure:
+
+1. **Aim** — One clear outcome.
+2. **CubeIDE Setup** — Only the new `.ioc` settings needed for that step.
+3. **Core Code** — Minimal STM32 HAL snippet.
+4. **Expected Output** — What to verify on the board, DSO, Live Expressions, or serial terminal.
+5. **Task / Variation** — One short hands-on modification for the student to implement.
 
 ---
 
@@ -41,14 +39,14 @@ Each module follows a compact, repeatable lab rhythm:
 
 ```text
 EduKitGuide/
-├── README.md                  # Syllabus overview & lab index
+├── README.md                  # Structured experiment index
 └── labs/
-    ├── 00-getting-started.md  # CubeIDE, ST-Link debugging, Serial Terminal
-    ├── 01-gpio.md             # LED, Push Button (debounce/EXTI), Proximity Sensor
-    ├── 02-timers-pwm.md       # Timers, LED dimming, DC motor speed, Servo angle
-    ├── 03-adc.md              # 12-bit ADC & analog sensors
-    ├── 04-uart.md             # PC serial & UART IMU / board-to-board
-    ├── 05-i2c-spi.md          # Optional: I2C sensor & SPI memory
-    ├── 06-can.md              # Bench-to-bench CAN bus & filters
-    └── 07-lcd-integration.md  # Optional: LCD/OLED dashboard mini-project
+    ├── 00-getting-started.md  # CubeIDE, ST-Link debugging, FTDI/Serial Terminal
+    ├── 01-gpio.md             # Expt 1.1 – 1.5 (LEDs, Switch Hold/Toggle/Bounce, Proximity)
+    ├── 02-timers-pwm.md       # Expt 2.1 – 2.4 (Timer IT, LED PWM, DC Motor, Servo)
+    ├── 03-adc.md              # Expt 3.1 – 3.4 (Raw ADC, Thresholds, ADC→PWM, Multi-Ch)
+    ├── 04-uart.md             # Expt 4.1 – 4.4 (FTDI PC TX/RX, Commands, IMU/Peer, DMA)
+    ├── 05-i2c-spi.md          # Expt 5.1 – 5.4 (I2C Scan/Sensor, SPI ID/Memory)
+    ├── 06-can.md              # Expt 6.1 – 6.4 (Loopback, Peer LED, Peer Sensor, Filters)
+    └── 07-lcd-integration.md  # Expt 7.1 – 7.3 (Text/Counter, Sensor Readout, Dashboard)
 ```

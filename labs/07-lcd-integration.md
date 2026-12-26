@@ -1,68 +1,72 @@
-# Lab 07 — Display (LCD / OLED) & Mini-Integration *(Optional)*
+# Module 07 — LCD / Display & Mini-Integration *(Optional)*
 
-**Goal:** Give your embedded system a standalone user interface—using a lightweight display driver to combine peripherals from Labs 01–06 into a live status dashboard without a PC attached.
-
----
-
-## Hardware Block
-
-Use whichever display is populated on your kit:
-
-- **Option A — 16×2 Character LCD (`HD44780`, 4-bit mode):** 6 GPIOs (`RS`, `EN`, `D4`–`D7`) + contrast trimpot
-- **Option B — 0.96" I²C OLED (`SSD1306`, `128×64`):** Plugs directly into `I2C1` (address `0x3C`)
-
-> **Pedagogy Note:** Provide a small pre-tested driver (`lcd.c`/`lcd.h` or `ssd1306.c`/`ssd1306.h`) in the starter project. Students should understand the bus underneath (GPIO timing or I²C) without spending two hours debugging HD44780 power-on delays.
-
----
-
-## Minimal Driver API (Keep It Simple)
+**Hardware:** Either a **16×2 HD44780 LCD** (4-bit mode: `RS`, `EN`, `D4`–`D7` + contrast pot) **or** an **I²C SSD1306 OLED** (`0x3C` on `I2C1`), using a provided lightweight driver (`display.h` / `display.c`).
 
 ```c
+/* Expected lightweight driver API provided in the starter project */
 void Display_Init(void);
 void Display_Clear(void);
 void Display_SetCursor(uint8_t row, uint8_t col);
 void Display_Print(const char *str);
 ```
 
-### Example: Standalone Multi-Peripheral Dashboard
+---
 
-```c
-char line0[17];
-char line1[17];
+## Expt 7.1 — Hello World & Flicker-Free Live Counter
 
-Display_Init();
-Display_Clear();
+- **Aim:** Initialize the display, position text on both rows, and update a live counter smoothly without clearing the whole screen on every loop.
+- **Core Code:**
+  ```c
+  char     buf[17];
+  uint32_t count = 0;
 
-/* Inside while (1) — refresh at ~5 Hz (every 200 ms) to avoid flicker */
-snprintf(line0, sizeof(line0), "CAN RX 0x%03X OK ", (unsigned)last_can_id);
-snprintf(line1, sizeof(line1), "ADC0 %.2fV %3u%%", adc_volts, (unsigned)pwm_duty);
+  Display_Init();
+  Display_Clear();
+  Display_SetCursor(0, 0);
+  Display_Print("STM32 Lab Kit   ");
 
-Display_SetCursor(0, 0);
-Display_Print(line0);
-Display_SetCursor(1, 0);
-Display_Print(line1);
-
-HAL_Delay(200);
-```
+  /* Inside while (1) */
+  snprintf(buf, sizeof(buf), "Count: %-9lu", count++);
+  Display_SetCursor(1, 0);
+  Display_Print(buf);
+  HAL_Delay(250);
+  ```
+- **Expected Output:** Top line stays rock-steady (`STM32 Lab Kit`); bottom line counts cleanly with zero flicker or leftover trailing digits.
+- **Task:** Hook up `SW1` (EXTI, Module 01) to reset `count = 0` and print `"RESET!"` briefly on Row 0.
 
 ---
 
-## Mini-Integration Ideas (Pick One as a Capstone)
+## Expt 7.2 — Live Sensor Readout Display
 
-| Mini-Project | Peripherals Combined | What It Does |
-| :--- | :--- | :--- |
-| **Smart Gate / Conveyor** | `GPIO` (Proximity) + `PWM` (Servo/Motor) + `LCD` | Proximity sensor detects an object, opens servo gate or stops motor, increments count on LCD |
-| **Analog Telemetry Monitor** | `ADC` (LM35/LDR/Pot) + `PWM` (LED/Motor) + `UART` + `LCD` | Reads sensor, adjusts fan/motor speed proportionally, shows live values on LCD and PC terminal |
-| **Remote CAN Node** | `CAN` + `GPIO` (Buttons) + `ADC` + `LCD` | Displays live incoming CAN ID and remote bench sensor data on the 16×2 screen |
+- **Aim:** Display real-time ADC voltage / temperature (Module 03) and proximity count (Module 01) on the standalone display with no PC attached.
+- **Core Code:**
+  ```c
+  char line0[17], line1[17];
+
+  /* Inside while (1) — refresh at ~5 Hz */
+  snprintf(line0, sizeof(line0), "V:%.2fV  T:%.1fC ", adc_volts, temp_c);
+  snprintf(line1, sizeof(line1), "PROX:%3u PWM:%3u%%", obj_count, pwm_duty);
+
+  Display_SetCursor(0, 0); Display_Print(line0);
+  Display_SetCursor(1, 0); Display_Print(line1);
+  HAL_Delay(200);
+  ```
+- **Expected Output:** Rotating `POT`, warming `LM35`, or triggering `PROX_IN` updates the screen smoothly in real time.
+- **Task:** Add a simple text bar graph on Row 1 (`[########        ]`) proportional to the ADC value.
 
 ---
 
-## Pitfalls & Viva Checks
+## Expt 7.3 — Multi-Peripheral Mini-Dashboard (Capstone)
 
-- **Pitfalls:**
-  - **Blank/all-boxes 16×2 LCD:** Turn the **contrast potentiometer** (`VEE` pin) first before debugging code!
-  - **Flickering screen:** Don't call `Display_Clear()` inside a fast `while (1)` loop — overwrite fixed-width padded strings (`%3u`, trailing spaces) at `(row, col)` instead.
-  - **Slow LCD writes inside an ISR:** Never update an LCD or I²C OLED from inside `HAL_GPIO_EXTI_Callback()` or `HAL_CAN_RxFifo0MsgPendingCallback()` — update a volatile variable in the ISR and redraw in `while (1)`.
-- **Viva Checks:**
-  1. Why does 4-bit HD44780 mode save 4 MCU pins at the cost of sending each byte in two nibbles?
-  2. Why does refreshing a display at 5–10 Hz in `while (1)` work better than redrawing on every single loop iteration?
+- **Aim:** Combine at least **3 modules** from Labs 01–06 into one self-contained system with live display feedback.
+- **Pick One Mini-Project:**
+  1. **Smart Gate / Conveyor:** `PROX_IN` detects object → opens `SG90` Servo (`0° → 90°`) or pauses DC Motor → logs count on LCD & UART.
+  2. **CAN Bus Monitor Node:** Displays the latest received `CAN` frame ID and remote bench sensor data (`CAN RX 0x1A3 OK / ADC0 2.41V 73%`).
+  3. **UART / IMU Tilt Controller:** Reads tilt from a UART/I²C IMU → drives `SG90` Servo to match → shows live angle on the display.
+
+---
+
+## Quick Checks
+
+- **Common Pitfalls:** Blank/solid-blocks 16×2 LCD = adjust the **contrast pot** first · Calling `Display_Clear()` inside a fast loop causes flicker (overwrite fixed-width padded strings instead) · Never call slow LCD/I²C display writes inside an EXTI/UART/CAN ISR — update a volatile variable in the ISR and redraw in `while (1)`.
+- **Viva:** Why does 4-bit LCD mode save 4 GPIO pins? · Why is 5–10 Hz an ideal refresh rate for human-readable displays?
